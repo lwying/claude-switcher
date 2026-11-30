@@ -65,6 +65,8 @@ AI 服务平台的风控已经从"看 IP"进化到**全维度环境画像**：�
 | 13 | ASN 属性 | 核对网络类型；ISP 分类不等同于具体 IP 的住宅认证，Windows 检测边界见 [说明](windows/README.md#客户端语言与-asn-检查) |
 | 14 | 生态可达性 | claude.ai / api.anthropic.com 连通性验证 |
 
+> **Windows 版另有 4 项可选的 IP 信誉检查**（`IP纯净度`/`IP代理标记`/`IP机房属性`/`IP黑名单`），用于分辨机房地址与代理池——同一个国家、同一个地区，地址信誉天差地别。这 4 项需自备信誉数据源，不配置就显示「未配置」，详见 [Windows 说明](windows/README.md#ip-信誉四联检)。
+
 > 关于「IP 与上次一致」：除了比对上一次出口，审计引擎还会维护 48 小时出口 IP 历史——**48 小时内出口 IP 变化 ≥3 次会亮黄色警告**（不阻断启动）。IP 频繁漂移意味着账号画像在风控眼里"居无定所"，建议固定一条高质量住宅节点长期使用。禁用 IP 一致检查后不会执行出口比对，也不会写入这份历史。
 
 ### 2. 纯标准库手写 STUN 协议栈的 WebRTC 泄漏探针
@@ -108,7 +110,7 @@ AI 服务平台的风控已经从"看 IP"进化到**全维度环境画像**：�
 
 ## 安装
 
-**系统要求**：macOS · Clash Verge / FlClash / Bettbox / Shadowrocket / sing-box / ClashX / Surge 任一（TUN 可用）· Claude 桌面版 · python3
+**系统要求**：macOS · Clash Verge / Clash Party / FlClash / Bettbox / Shadowrocket / sing-box / ClashX / Surge 任一（TUN 可用）· Claude 桌面版 · python3
 
 > **Windows 用户**：[`windows/`](windows/) 目录提供 Windows 版（PowerShell + WPF，Beta），安装与注意事项见 [windows/README.md](windows/README.md)。
 > **Linux 用户**：[`linux/`](linux/) 目录提供 Linux 版（bash + systemd，Beta），支持从应用菜单打开 GTK 监测窗口、点击托盘查看 14 项安检摘要、显示发行版，并通过已安装的 claude-desktop 启动 Claude Code 桌面会话。使用说明见 [linux/README.md](linux/README.md)。
@@ -117,11 +119,13 @@ AI 服务平台的风控已经从"看 IP"进化到**全维度环境画像**：�
 
 到 [Releases](https://github.com/YOURSJEYO/claude-switcher/releases/latest) 下载最新版本，按用途选择：
 
-- `ClaudeSwitcher-<版本>-installer-kit.zip`：**首次安装推荐**。解压后双击 `installer/安装.command`，安装核心脚本、守护进程与桌面 App。
-- `ClaudeSwitcher-<版本>-macos-arm64-app-only.dmg` / `.zip`：**仅包含界面 App**（不含核心脚本）；已安装核心脚本时可用于替换旧版界面。首次安装请用上面的 installer-kit。
+- `ClaudeSwitcher-<版本>-installer-kit.zip`：**首次安装推荐**（Apple Silicon 与 Intel x86_64 通用，现场按本机架构编译）。解压后双击 `installer/安装.command`，安装核心脚本、守护进程，并将 App 安装到 `/Applications/Claude切换器.app`。
+- `ClaudeSwitcher-<版本>-macos-<arm64|x86_64>-app-only.dmg` / `.zip`：**仅包含界面 App**（不含核心脚本；`x86_64` 包自下次发版起同步提供，在 Apple Silicon CI 交叉编译，尚未在 Intel 真机验收）；已安装核心脚本时可用于替换旧版界面。首次安装请用上面的 installer-kit。
 - `ClaudeSwitcher-<版本>-windows.zip` / `ClaudeSwitcher-<版本>-linux.tar.gz`：Windows / Linux 脚本包（Beta），说明见各自目录的 README。
 
 > macOS 产物为 ad-hoc 签名、未公证。首次打开若被 Gatekeeper 拦截，请右键打开，或在「系统设置 → 隐私与安全性」中放行。每个 Release 附带 `SHA256SUMS-release.txt`，可用 `shasum -a 256 -c` 校验下载文件。
+
+安装器先编译并验证签名，成功后才替换应用程序中的旧版；权限不足时请求管理员密码。重复安装会保留旧版 App 备份，失败会尝试恢复。旧版桌面副本和账号存档不会自动删除。
 
 ### 从源码安装
 
@@ -148,7 +152,7 @@ git clone https://github.com/YOURSJEYO/claude-switcher.git
 
 ## 使用
 
-1. 双击桌面「Claude切换器」→ 等待 14 项检查
+1. 从「应用程序」、启动台或 Spotlight 打开「Claude切换器」→ 等待 14 项检查
 2. 硬性安全项全部通过 → 选账号启动；有红项 → 「一键修复」自动处理。灰色跳过项仅代表用户明确关闭了对应非关键检查
 3. B/C/D 账号首次使用登录一次，以后 A–D 随切随用、互不干扰
 4. 换了其他国家的节点 → 跑一次 `~/.local/bin/claude-switch.sh set-region`，国家/时区/地区格式一键重新锁定
@@ -171,10 +175,10 @@ git clone https://github.com/YOURSJEYO/claude-switcher.git
 
 启动后，顶部菜单栏会显示盾牌图标，Dock 不显示应用图标。首次启动自动打开主窗口；关闭窗口或切换账号成功后只隐藏窗口，仍可从盾牌菜单重新打开。
 
-- 菜单显示当前账号和「最近检查」结果（通过 / 通过（含跳过）/ 有警告 / 失败 / 检查中），提供「打开主窗口」「检查设置」「导出诊断日志」「重新检查」「退出 Claude 切换器」。A–D 切换仍在主窗口完成。
-- 启动时检查一次；隐藏期间不轮询网络，展开菜单只读取本地账号状态。每次切换账号前会重新完成全部环境检查，检查失败、超时或输出不完整时不会执行切换；警告沿用现有放行规则。
-- 检查、修复、切换和指纹体检期间不会重复执行操作；修复或账号切换期间暂时不能退出。操作结束后可从菜单明确退出。
-- 退出切换器不会卸载或停止独立的保镖、时区看门狗和自动更新服务。应用本身不会因此新增登录自启动。
+- 菜单显示当前账号和「最近检查」结果（通过 / 通过（含跳过）/ 有警告 / 失败 / 检查中），提供「打开主窗口」「检查设置」「导出诊断日志」「重新检查」「退出并关闭 Claude…」「退出 Claude 切换器」。A–D 切换仍在主窗口完成。
+- 启动时检查一次；隐藏期间不轮询网络，展开菜单只读取本地账号状态。每次切换账号前会重新完成全部环境检查，检查失败、超时或输出不完整时不会执行切换；警告沿用现有放行规则（主窗口右上角胶囊同步区分「环境安全 / 有警告 / 通过（含跳过）」）。
+- 检查、修复、切换和指纹体检期间不会重复执行操作；修复、账号切换或联动关闭期间暂时不能退出。操作结束后可从菜单明确退出。
+- 默认 `Cmd + Q` /「退出 Claude 切换器」不会关闭正在运行的 Claude，也不会卸载或停止独立的保镖、时区看门狗和自动更新服务。如需收工或断代理前一键温和退出 Claude 桌面版、当前用户的 Claude Code CLI 与切换器，请显式选择菜单中的「退出并关闭 Claude…」（或运行 `claude-switch.sh quit-claude`）。应用本身不会新增登录自启动。
 
 已安装的旧版 GUI 需要重新编译（或重新运行安装器）才会获得菜单栏功能；现有 `update` 命令仅更新核心脚本，不会替换 GUI。
 
@@ -336,12 +340,14 @@ Windows 加密快照使用 `.csnap`（PBKDF2-HMAC-SHA256 + AES-256-CBC + HMAC-SH
 ~/.local/bin/claude-switch.sh set-client flclash
 ```
 
-支持 `clash-verge|flclash|bettbox|shadowrocket|sing-box|clashx|surge|auto`。改完重新跑一次 `checkdetail` 即可：
+支持 `clash-verge|clash-party|flclash|bettbox|shadowrocket|sing-box|clashx|surge|auto`。改完重新跑一次 `checkdetail` 即可：
 
+- 换成 Clash Party（原 Mihomo Party）后，「代理内核」与保镖识别其内置 `Contents/Resources/sidecar/mihomo*` 内核进程（配置目录 `~/Library/Application Support/mihomo-party`，不会把常驻 root helper 误判为在线），并优先通过运行中的 Unix socket（`/tmp/mihomo-party-<uid>-<pid>.sock`）或 `external-controller` 读取运行模式与 `/rules`；直连（`direct`）模式会直接拦截，规则模式下若未读取到控制接口则回退 fake-ip 行为检测。也可通过 `get-clash-party-controller` / `set-clash-party-controller <端口|本机地址|socket路径|auto>` 指定控制接口。请在 Clash Party 中开启 TUN（Fake-IP）并在覆写/规则置顶里加入 Claude 生态域名与 STUN UDP 端口规则（本功能尚未在 Clash Party 真机上做完整联调验收）
 - 换成 FlClash 后，「代理内核」与保镖识别 `FlClashCore`/`FlClash` 进程；WebRTC 与其他非 Clash Verge 客户端一致，STUN 无响应显示「未确认」，不会把未验证当作已安全拒绝
 - 换成 Bettbox 后，「代理内核」与保镖识别 `BettboxCore`/`Bettbox` 进程；其规则写入尚未自动化，仍需在客户端内自行添加 Claude 域名与 STUN 端口置顶规则
 - 换成 Shadowrocket 后，「代理内核」检查 `scutil --nc` 的连接状态，不再去找 Clash Verge
-- FlClash 可通过「一键修复」自动补齐当前 Profile 的 Claude 生态域名与 STUN UDP 端口规则；其他非 Clash 客户端仍需自行配置，「规则置顶」使用 fake-ip 行为检测
+- FlClash 可通过「一键修复」自动补齐当前 Profile 的 Claude 生态域名与 STUN UDP 端口规则；其他非 Clash Verge 客户端仍需自行配置，「规则置顶」使用内核审查或 fake-ip 行为检测
+- macOS 的「IPv6」检查、安装器与「一键修复」会自动扫描当前活跃网络服务（兼容仅以太网连接的 Mac mini / Studio / 扩展坞场景及 Wi-Fi，自动排除未插线的 Thunderbolt Bridge / 蓝牙等默认伪服务），不再写死 `Wi-Fi`
 - 「保镖」现在会核对运行中 LaunchDaemon 与 root 所有的保镖脚本内 `MODE`，不再只看进程是否存在；客户端模式不一致时显示 `fail:客户端不一致`，此时需手动重跑 `installer/安装.command` 同步保镖（需要管理员权限）。`fix` 只能启动缺失的 LaunchDaemon，**不会更新已有 root 脚本内的旧模式**；在重新检查通过前不要启动 Claude。
 
 ### FlClash 一键修复
